@@ -1,0 +1,100 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lone Swordsman Red Moon Rain</title>
+<style>
+html,body{margin:0;background:#1b2d6b}
+#root{position:relative;width:1920px;height:1080px;overflow:hidden;background:#1b2d6b}
+#root .clip{position:absolute;inset:0;overflow:hidden}
+#root .clip:nth-child(1){data-start:0;data-duration:2.4;data-track-index:1}
+#root .clip:nth-child(2){data-start:2.4;data-duration:3.6;data-track-index:2}
+#root .clip:nth-child(3){data-start:6.0;data-duration:2.0;data-track-index:3}
+#root #dip{background:#e23b4a;z-index:4;opacity:0}
+#root .line{font-family:Georgia,serif;font-size:46px;fill:#e7eefc;text-anchor:middle}
+#fig-b{opacity:0}
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="film" data-start="0" data-duration="8" data-width="1920" data-height="1080">
+  <!-- Shot 1: Establish (0.00–2.40) -->
+  <div class="clip" data-start="0" data-duration="2.4" data-track-index="1">
+    <svg class="world" viewBox="0 0 1920 1080">
+      <rect width="1920" height="1080" fill="#1b2d6b"/>
+      <circle cx="1800" cy="200" r="80" fill="#d5e2ff"/>
+      <path d="M0 950 L1920 950" stroke="#e23b4a" stroke-width="2"/>
+      <g id="fig-b" class="fig" fill="#101628">
+        <path d="M500 600 Q500 500 600 550 Q650 570 650 600 Q650 650 550 650 Q450 650 450 600 Q450 550 500 500 Z"/>
+        <rect x="620" y="560" width="30" height="80" fill="#e23b4a"/>
+      </g>
+    </svg>
+  </div>
+
+  <!-- Shot 2: Sakuga (2.40–6.00) -->
+  <div class="clip" data-start="2.4" data-duration="3.6" data-track-index="2">
+    <svg class="world" viewBox="0 0 1920 1080">
+      <rect width="1920" height="1080" fill="#1b2d6b"/>
+      <circle cx="1800" cy="200" r="80" fill="#d5e2ff"/>
+      <g class="rain" stroke="#e23b4a" stroke-width="2">
+        <line x1="300" y1="200" x2="300" y2="800"/>
+        <line x1="500" y1="250" x2="500" y2="900"/>
+        <line x1="700" y1="300" x2="700" y2="950"/>
+      </g>
+      <g class="fig" fill="#101628">
+        <path d="M500 600 Q500 500 600 550 Q650 570 650 600 Q650 650 550 650 Q450 650 450 600 Q450 550 500 500 Z"/>
+        <rect x="620" y="560" width="30" height="80" fill="#e23b4a"/>
+      </g>
+    </svg>
+  </div>
+
+  <!-- Shot 3: Button (6.00–8.00) -->
+  <div class="clip" data-start="6.0" data-duration="2.0" data-track-index="3">
+    <svg class="world" viewBox="0 0 1920 1080">
+      <rect width="1920" height="1080" fill="#1b2d6b"/>
+      <circle cx="1800" cy="200" r="80" fill="#d5e2ff"/>
+      <g class="fig" fill="#101628">
+        <path d="M500 600 Q500 500 600 550 Q650 570 650 600 Q650 650 550 650 Q450 650 450 600 Q450 550 500 500 Z"/>
+        <rect x="620" y="560" width="30" height="80" fill="#e23b4a"/>
+      </g>
+      <text id="line" class="line" x="960" y="1040" text-anchor="middle"></text>
+    </svg>
+  </div>
+
+  <!-- Color-dip cut on a separate track to avoid same-track overlap -->
+  <div id="dip" class="clip" data-start="5.75" data-duration="0.6" data-track-index="4"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<script>
+const tl=gsap.timeline({paused:true});
+tl.set("#dip",{opacity:0},0);
+tl.to("#dip",{opacity:1,duration:0.25,ease:"power2.in"},5.75);
+tl.to("#dip",{opacity:0,duration:0.35,ease:"power2.out"},6.05);
+tl.fromTo(".world",{scale:1},{scale:1.06,duration:2.4,ease:"power1.inOut"},0.2);
+tl.from("#line",{y:24,opacity:0,duration:0.4,ease:"power3.out"},6.35);
+tl.set("#fig-b",{opacity:1},1.6);
+window.__timelines=window.__timelines||{};window.__timelines["film"]=tl;
+</script>
+<script id="ua-film-player">
+(function(){
+try{
+var root=document.getElementById("root");if(!root)return;
+document.body.style.margin="0";document.body.style.overflow="hidden";
+var W=parseFloat(root.getAttribute("data-width"))||1920,H=parseFloat(root.getAttribute("data-height"))||1080;
+var clips=[],nodes=root.querySelectorAll(".clip[data-start]");
+for(var i=0;i<nodes.length;i++){var el=nodes[i];var st=parseFloat(el.getAttribute("data-start"))||0;var du=parseFloat(el.getAttribute("data-duration"))||0;clips.push({el:el,st:st,en:st+du});}
+function fit(){var s=Math.min(innerWidth/W,innerHeight/H)||1;root.style.position="absolute";root.style.transformOrigin="0 0";root.style.transform="scale("+s+")";root.style.left=Math.max(0,(innerWidth-W*s)/2)+"px";root.style.top=Math.max(0,(innerHeight-H*s)/2)+"px";}
+addEventListener("resize",fit);fit();
+function go(){
+var id=root.getAttribute("data-composition-id");var tl=(window.__timelines||{})[id];if(!tl)return;
+function upd(){var t=tl.time();for(var i=0;i<clips.length;i++){var c=clips[i];c.el.style.visibility=(t>=c.st-1e-6&&t<c.en)?"visible":"hidden";}}
+tl.eventCallback("onUpdate",upd);
+tl.eventCallback("onComplete",function(){tl.progress(0).play();});
+upd();tl.play(0);
+}
+if(window.gsap){go();}else{var n=0;var h=setInterval(function(){if(window.gsap){clearInterval(h);go();}else if(++n>200){clearInterval(h);}},50);}
+}catch(e){}
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+{
+  "nodes": [
+    {
+      "id": "doc:README.md",
+      "label": "Universal AI Assistant",
+      "node_type": "document",
+      "source_file": "README.md",
+      "summary": "Local-only chat app supporting multi-provider AI, MCP tools, local RAG, file attachments, and Canvas animations."
+    },
+    {
+      "id": "feature:StreamingChat",
+      "label": "Streaming Chat",
+      "node_type": "feature",
+      "source_file": "README.md",
+      "summary": "Streaming chat with conversation history, markdown, and code highlighting."
+    },
+    {
+      "id": "feature:LocalRAG",
+      "label": "Local RAG Knowledge Base",
+      "node_type": "feature",
+      "source_file": "README.md",
+      "summary": "Local embedding with fastembed and semantic search."
+    },
+    {
+      "id": "feature:MCPConnectors",
+      "label": "MCP Connectors",
+      "node_type": "feature",
+      "source_file": "README.md",
+      "summary": "Model Context Protocol stdio and HTTP tool integration."
+    },
+    {
+      "id": "feature:CanvasAnimations",
+      "label": "Canvas Animations",
+      "node_type": "feature",
+      "source_file": "README.md",
+      "summary": "2D Canvas animations with Web Audio sound generated in sandboxed CSP iframe."
+    }
+  ],
+  "edges": [
+    {
+      "source": "doc:README.md",
+      "target": "feature:StreamingChat",
+      "relation": "documents",
+      "confidence": 0.95
+    },
+    {
+      "source": "doc:README.md",
+      "target": "feature:LocalRAG",
+      "relation": "documents",
+      "confidence": 0.95
+    },
+    {
+      "source": "doc:README.md",
+      "target": "feature:MCPConnectors",
+      "relation": "documents",
+      "confidence": 0.95
+    },
+    {
+      "source": "doc:README.md",
+      "target": "feature:CanvasAnimations",
+      "relation": "documents",
+      "confidence": 0.95
+    }
+  ],
+  "hyperedges": [],
+  "input_tokens": 1200,
+  "output_tokens": 350
+}

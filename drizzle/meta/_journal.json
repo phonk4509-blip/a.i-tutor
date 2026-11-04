@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1793696572127,
+      "tag": "0000_modern_domino",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1793697193333,
+      "tag": "0001_conscious_cargill",
+      "breakpoints": true
+    }
+  ]
+}
