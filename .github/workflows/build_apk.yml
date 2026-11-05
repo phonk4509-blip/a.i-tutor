@@ -31,6 +31,14 @@ jobs:
           channel: 'stable'
           cache: true
 
+      - name: Scaffold official Android native platform
+        working-directory: ./flutter_app
+        run: |
+          rm -rf android
+          flutter create . --org com.example --project-name ai_tutor_flutter --platforms=android
+          # Grant internet permission and allow cleartext HTTP traffic
+          sed -i 's/<application/<uses-permission android:name="android.permission.INTERNET"\/>\n    <application android:usesCleartextTraffic="true"/' android/app/src/main/AndroidManifest.xml
+
       - name: Verify Flutter & Android Setup
         working-directory: ./flutter_app
         run: flutter doctor -v
@@ -46,6 +54,23 @@ jobs:
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ai-assistant-release-apk
+          name: ai-tutor-release-apk
           path: flutter_app/build/app/outputs/**/*.apk
           if-no-files-found: error
+
+      - name: Publish GitHub Release with APK
+        uses: softprops/action-gh-release@v2
+        if: github.ref == 'refs/heads/main'
+        with:
+          tag_name: v1.0.0
+          name: AI Tutor Android Release v1.0.0
+          body: |
+            ### 📱 AI Tutor Android APK (Release v1.0.0)
+            Direct downloadable APK built from commit ${{ github.sha }}.
+            
+            - Built with Flutter 3 & Riverpod
+            - Real-time AI chat stream with markdown & reasoning accordions
+            - Interactive 60fps canvas animation engine
+          files: flutter_app/build/app/outputs/**/*.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
