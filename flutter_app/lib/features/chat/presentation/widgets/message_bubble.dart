@@ -23,172 +23,211 @@ class _MessageBubbleState extends State<MessageBubble> {
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
-        children: [
-          if (!isUser) ...[
-            Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                color: AppTheme.surfaceVariant,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: AppTheme.border),
-              ),
-              child: const Icon(Icons.auto_awesome_rounded, size: 16, color: AppTheme.primary),
-            ),
-            const SizedBox(width: 12),
-          ],
-          Flexible(
-            child: Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: isUser ? AppTheme.primary.withOpacity(0.12) : AppTheme.surface,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: isUser ? AppTheme.primary.withOpacity(0.3) : AppTheme.surfaceVariant,
-                ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Tool call badge
-                  if (m.hasToolCall)
-                    Container(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: AppTheme.surfaceVariant,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.build_circle_outlined, size: 13, color: AppTheme.secondary),
-                          const SizedBox(width: 6),
-                          Text(
-                            m.toolName!,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: AppTheme.secondary,
-                            ),
-                          ),
-                        ],
+      child: isUser
+          ? Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(width: 48),
+                Flexible(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    decoration: BoxDecoration(
+                      color: AppTheme.surfaceVariant, // zinc-800
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppTheme.border),
+                    ),
+                    child: Text(
+                      m.content,
+                      style: const TextStyle(
+                        fontSize: 14.5,
+                        color: AppTheme.textPrimary,
+                        height: 1.45,
                       ),
                     ),
-
-                  // Reasoning Collapsible Accordion
-                  if (m.hasReasoning) ...[
-                    GestureDetector(
-                      onTap: () => setState(() => _reasoningExpanded = !_reasoningExpanded),
-                      child: Container(
-                        margin: const EdgeInsets.only(bottom: 10),
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: AppTheme.background,
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: AppTheme.border.withOpacity(0.5)),
+                  ),
+                ),
+              ],
+            )
+          : Row(
+              mainAxisAlignment: MainAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Avatar matching web UI ("A" circle badge)
+                Container(
+                  width: 30,
+                  height: 30,
+                  margin: const EdgeInsets.only(top: 2),
+                  decoration: BoxDecoration(
+                    color: AppTheme.surfaceVariant,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: AppTheme.border),
+                  ),
+                  alignment: Alignment.center,
+                  child: const Text(
+                    'A',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.textPrimary,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Flexible(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Tool Call Badge (e.g. create_animation done)
+                      if (m.hasToolCall)
+                        Container(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: AppTheme.surfaceVariant,
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: AppTheme.border),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.code_rounded, size: 12, color: AppTheme.primary),
+                              const SizedBox(width: 6),
+                              Text(
+                                '${m.toolName} done',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontFamily: 'monospace',
+                                  color: AppTheme.primary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              _reasoningExpanded
-                                  ? Icons.keyboard_arrow_down_rounded
-                                  : Icons.keyboard_arrow_right_rounded,
-                              size: 16,
-                              color: AppTheme.textMuted,
+
+                      // Embedded 60fps Interactive Animation Card
+                      if (m.hasAnimation)
+                        AnimationCard(animation: m.animation!),
+
+                      // Reasoning Accordion matching web UI ("> Reasoning")
+                      if (m.hasReasoning) ...[
+                        InkWell(
+                          onTap: () => setState(() => _reasoningExpanded = !_reasoningExpanded),
+                          borderRadius: BorderRadius.circular(6),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  _reasoningExpanded
+                                      ? Icons.keyboard_arrow_down_rounded
+                                      : Icons.keyboard_arrow_right_rounded,
+                                  size: 16,
+                                  color: AppTheme.textMuted,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  'Reasoning',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                    color: _reasoningExpanded ? AppTheme.primary : AppTheme.textMuted,
+                                  ),
+                                ),
+                              ],
                             ),
-                            const SizedBox(width: 4),
-                            const Text(
-                              'Reasoning Process',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: AppTheme.textMuted,
+                          ),
+                        ),
+                        if (_reasoningExpanded)
+                          Container(
+                            margin: const EdgeInsets.only(top: 4, bottom: 10),
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: AppTheme.surfaceVariant.withOpacity(0.4),
+                              borderRadius: BorderRadius.circular(8),
+                              border: const Border(
+                                left: BorderSide(color: AppTheme.primary, width: 2),
                               ),
                             ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    if (_reasoningExpanded)
-                      Container(
-                        margin: const EdgeInsets.only(bottom: 12),
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: AppTheme.background.withOpacity(0.6),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: AppTheme.border.withOpacity(0.3)),
-                        ),
-                        child: Text(
-                          m.reasoning!,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppTheme.textSecondary,
-                            height: 1.4,
+                            child: Text(
+                              m.reasoning!,
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                color: AppTheme.textSecondary,
+                                height: 1.45,
+                              ),
+                            ),
+                          ),
+                      ],
+
+                      // Markdown Response Body
+                      if (m.content.isNotEmpty)
+                        MarkdownBody(
+                          data: m.content,
+                          selectable: true,
+                          styleSheet: MarkdownStyleSheet(
+                            p: const TextStyle(
+                              fontSize: 14.5,
+                              color: AppTheme.textPrimary,
+                              height: 1.55,
+                            ),
+                            h1: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: AppTheme.textPrimary,
+                              height: 1.4,
+                            ),
+                            h2: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: AppTheme.textPrimary,
+                              height: 1.4,
+                            ),
+                            h3: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: AppTheme.primary,
+                              height: 1.4,
+                            ),
+                            code: const TextStyle(
+                              backgroundColor: AppTheme.surfaceVariant,
+                              color: AppTheme.primary,
+                              fontSize: 12.5,
+                              fontFamily: 'monospace',
+                            ),
+                            codeblockDecoration: BoxDecoration(
+                              color: AppTheme.surfaceVariant,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: AppTheme.border),
+                            ),
+                            blockquote: const TextStyle(
+                              color: AppTheme.secondary,
+                              fontSize: 13.5,
+                              fontStyle: FontStyle.italic,
+                            ),
                           ),
                         ),
-                      ),
-                  ],
 
-                  // Markdown Content
-                  if (m.content.isNotEmpty)
-                    MarkdownBody(
-                      data: m.content,
-                      selectable: true,
-                      styleSheet: MarkdownStyleSheet(
-                        p: const TextStyle(
-                          fontSize: 14,
-                          color: AppTheme.textPrimary,
-                          height: 1.5,
+                      // Streaming loading indicator
+                      if (m.isStreaming && m.content.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 6),
+                          child: SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: AppTheme.primary,
+                            ),
+                          ),
                         ),
-                        code: const TextStyle(
-                          backgroundColor: Color(0xFF1E293B),
-                          color: AppTheme.primary,
-                          fontSize: 12.5,
-                          fontFamily: 'monospace',
-                        ),
-                        codeblockDecoration: BoxDecoration(
-                          color: const Color(0xFF0F172A),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: AppTheme.border),
-                        ),
-                        blockquote: const TextStyle(
-                          color: AppTheme.accent,
-                          fontSize: 13.5,
-                          fontStyle: FontStyle.italic,
-                        ),
-                      ),
-                    ),
-
-                  // Streaming loading dots indicator
-                  if (m.isStreaming && m.content.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 4),
-                      child: SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: AppTheme.primary,
-                        ),
-                      ),
-                    ),
-
-                  // Embedded 60fps Interactive Animation Card
-                  if (m.hasAnimation)
-                    AnimationCard(animation: m.animation!),
-                ],
-              ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ),
-          if (isUser) const SizedBox(width: 8),
-        ],
-      ),
     );
   }
 }
-

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
+import '../../../core/constants/api_constants.dart';
 import '../../../core/models/ai_model.dart';
 import '../../../core/models/chat_message.dart';
 import '../../../core/services/api_service.dart';
@@ -12,7 +13,7 @@ final selectedModelProvider = StateNotifierProvider<SelectedModelNotifier, Strin
 });
 
 class SelectedModelNotifier extends StateNotifier<String> {
-  SelectedModelNotifier() : super('nvidia/nemotron-3.5-super-vi-120b') {
+  SelectedModelNotifier() : super(ApiConstants.defaultModel) {
     _load();
   }
 

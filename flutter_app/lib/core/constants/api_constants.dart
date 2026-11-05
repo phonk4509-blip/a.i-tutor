@@ -2,8 +2,18 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 
 class ApiConstants {
-  // Default URL: for Android emulator, 10.0.2.2 maps to host PC localhost:3000
-  // For iOS simulator, Web, and Desktop, localhost:3000 is directly reachable
+  // Official Cloud Endpoints for direct mobile inference
+  static const String nvidiaBaseUrl = 'https://integrate.api.nvidia.com/v1';
+  static const String openrouterBaseUrl = 'https://openrouter.ai/api/v1';
+
+  // Default pre-configured API key from project settings
+  static const String defaultNvidiaApiKey =
+      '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';
+
+  // Default active frontier reasoning model on NVIDIA NIM
+  static const String defaultModel = 'nvidia/nemotron-3.5-super-vl-120b-a12b';
+
+  // Default local backend fallback URL
   static String get defaultBaseUrl {
     if (kIsWeb) return 'http://localhost:3000';
     try {
@@ -18,15 +28,13 @@ class ApiConstants {
   static const String generateAnimationPath = '/api/animations/generate';
   static const String settingsPath = '/api/settings';
 
-  static const String defaultModel = 'nvidia/nemotron-3.5-super-vi-120b';
-
   static const List<String> quickPromptSuggestions = [
     'How does the internet work?',
-    'Create an animation of how a loop works',
+    'Create an animation how loop works',
     'How does a database work?',
-    'Explain binary search with code animation',
     'Train moving along tracks',
     'Cartoon cat chasing a red laser',
+    'How arrays work in memory',
+    'Binary search algorithm visualization',
   ];
 }
-

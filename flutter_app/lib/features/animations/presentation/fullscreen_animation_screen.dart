@@ -26,23 +26,28 @@ class _FullscreenAnimationScreenState extends State<FullscreenAnimationScreen> {
     super.initState();
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setBackgroundColor(const Color(0xFF0B1020))
+      ..setBackgroundColor(AppTheme.background)
       ..setNavigationDelegate(
         NavigationDelegate(
           onPageFinished: (_) {
             if (mounted) setState(() => _isLoading = false);
           },
         ),
-      )
-      ..loadRequest(Uri.parse(widget.url));
+      );
+
+    if (widget.url.startsWith('<!DOCTYPE') || widget.url.contains('<html')) {
+      _controller.loadHtmlString(widget.url);
+    } else {
+      _controller.loadRequest(Uri.parse(widget.url));
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0B1020),
+      backgroundColor: AppTheme.background,
       appBar: AppBar(
-        backgroundColor: AppTheme.surface.withOpacity(0.9),
+        backgroundColor: AppTheme.surface,
         title: Text(widget.title, style: const TextStyle(fontSize: 15)),
         actions: [
           IconButton(
@@ -65,9 +70,8 @@ class _FullscreenAnimationScreenState extends State<FullscreenAnimationScreen> {
                 ]);
               }
             },
-            tooltip: 'Rotate screen',
+            tooltip: 'Rotate',
           ),
-          const SizedBox(width: 8),
         ],
       ),
       body: Stack(
@@ -82,4 +86,3 @@ class _FullscreenAnimationScreenState extends State<FullscreenAnimationScreen> {
     );
   }
 }
-

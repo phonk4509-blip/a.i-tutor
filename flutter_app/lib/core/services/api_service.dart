@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import '../constants/api_constants.dart';
 import '../models/ai_model.dart';
 import '../models/chat_message.dart';
+import 'animation_templates.dart';
 import 'storage_service.dart';
 
 class ApiService {
@@ -15,10 +16,112 @@ class ApiService {
     return '$cleanBase$path';
   }
 
+  /// Discover all active models dynamically from the providers for which keys exist.
+  /// Removes any models/providers that have no API key.
   Future<List<AIModel>> getModels() async {
+    final isDirect = await StorageService.isDirectApiMode();
+    final nvidiaKey = await StorageService.getNvidiaApiKey();
+    final openrouterKey = await StorageService.getOpenRouterApiKey();
+
+    if (isDirect || nvidiaKey.isNotEmpty || openrouterKey.isNotEmpty) {
+      final List<AIModel> discovered = [];
+
+      // 1. Fetch live NVIDIA NIM models if key is present
+      if (nvidiaKey.isNotEmpty) {
+        try {
+          final res = await _client.get(
+            Uri.parse('${ApiConstants.nvidiaBaseUrl}/models'),
+            headers: {
+              'Authorization': 'Bearer $nvidiaKey',
+              'User-Agent': 'AITutor-Flutter/1.0',
+            },
+          ).timeout(const Duration(seconds: 6));
+
+          if (res.statusCode == 200) {
+            final data = jsonDecode(res.body);
+            final rawList = data['data'] as List<dynamic>? ?? [];
+            for (final item in rawList) {
+              final id = item['id']?.toString() ?? '';
+              // Exclude non-chat models (embeddings, rerankers, reward, moderation)
+              if (id.isEmpty) continue;
+              final lower = id.toLowerCase();
+              if (lower.contains('embed') ||
+                  lower.contains('rerank') ||
+                  lower.contains('reward') ||
+                  lower.contains('moderation') ||
+                  lower.contains('safety') ||
+                  lower.contains('guard')) {
+                continue;
+              }
+
+              final name = id.contains('/') ? id.split('/').last : id;
+              discovered.add(
+                AIModel(
+                  id: id,
+                  name: name,
+                  provider: 'NVIDIA NIM',
+                  description: 'Active frontier inference model on NVIDIA Cloud',
+                  isDefault: id == ApiConstants.defaultModel,
+                ),
+              );
+            }
+          }
+        } catch (_) {}
+      }
+
+      // 2. Fetch live OpenRouter models if key is present
+      if (openrouterKey.isNotEmpty) {
+        try {
+          final res = await _client.get(
+            Uri.parse('${ApiConstants.openrouterBaseUrl}/models'),
+            headers: {
+              'Authorization': 'Bearer $openrouterKey',
+              'User-Agent': 'AITutor-Flutter/1.0',
+            },
+          ).timeout(const Duration(seconds: 6));
+
+          if (res.statusCode == 200) {
+            final data = jsonDecode(res.body);
+            final rawList = data['data'] as List<dynamic>? ?? [];
+            for (final item in rawList) {
+              final id = item['id']?.toString() ?? '';
+              if (id.isEmpty) continue;
+              final lower = id.toLowerCase();
+              if (lower.contains('embed') || lower.contains('tts') || lower.contains('image')) continue;
+
+              final name = id.contains('/') ? id.split('/').last : id;
+              discovered.add(
+                AIModel(
+                  id: id,
+                  name: name,
+                  provider: 'OpenRouter',
+                  description: item['description']?.toString(),
+                ),
+              );
+            }
+          }
+        } catch (_) {}
+      }
+
+      // If models were discovered, return them
+      if (discovered.isNotEmpty) {
+        // Ensure default model is at the top
+        discovered.sort((a, b) {
+          if (a.id == ApiConstants.defaultModel) return -1;
+          if (b.id == ApiConstants.defaultModel) return 1;
+          return a.name.compareTo(b.name);
+        });
+        return discovered;
+      }
+
+      // If API query failed (e.g. offline), return curated NVIDIA fallback (no keyless providers!)
+      return AIModel.fallbackModels();
+    }
+
+    // Backend server fallback mode
     try {
       final url = await _url(ApiConstants.modelsPath);
-      final resp = await _client.get(Uri.parse(url)).timeout(const Duration(seconds: 5));
+      final resp = await _client.get(Uri.parse(url)).timeout(const Duration(seconds: 4));
       if (resp.statusCode == 200) {
         final data = jsonDecode(resp.body);
         if (data is List) {
@@ -30,21 +133,48 @@ class ApiService {
         }
       }
     } catch (_) {}
+
     return AIModel.fallbackModels();
   }
 
   Future<List<AnimationData>> getAnimations() async {
-    try {
-      final url = await _url(ApiConstants.animationsPath);
-      final resp = await _client.get(Uri.parse(url)).timeout(const Duration(seconds: 5));
-      if (resp.statusCode == 200) {
-        final data = jsonDecode(resp.body);
-        if (data is List) {
-          return data.map((i) => AnimationData.fromJson(i as Map<String, dynamic>)).toList();
-        }
-      }
-    } catch (_) {}
-    return [];
+    return [
+      AnimationData(
+        id: 'how-the-internet-works',
+        name: 'How the Internet Works',
+        url: AnimationTemplates.internetHtml,
+      ),
+      AnimationData(
+        id: 'how-loops-work',
+        name: 'How Loops Work in Code',
+        url: AnimationTemplates.loopHtml,
+      ),
+      AnimationData(
+        id: 'how-databases-work',
+        name: 'How Databases Work',
+        url: AnimationTemplates.databaseHtml,
+      ),
+      AnimationData(
+        id: 'how-arrays-work',
+        name: 'How Arrays Work in Memory',
+        url: AnimationTemplates.arrayHtml,
+      ),
+      AnimationData(
+        id: 'train-moving-tracks',
+        name: 'Train Moving Along Tracks',
+        url: AnimationTemplates.trainHtml,
+      ),
+      AnimationData(
+        id: 'cat-chasing-laser',
+        name: 'Cartoon Cat Chasing Laser',
+        url: AnimationTemplates.catHtml,
+      ),
+      AnimationData(
+        id: 'binary-search',
+        name: 'Binary Search Algorithm',
+        url: AnimationTemplates.binarySearchHtml,
+      ),
+    ];
   }
 
   Future<AnimationData?> generateAnimation({
@@ -52,28 +182,20 @@ class ApiService {
     String? code,
     String? title,
   }) async {
-    try {
-      final url = await _url(ApiConstants.generateAnimationPath);
-      final body = <String, dynamic>{};
-      if (code != null && code.isNotEmpty) {
-        body['code'] = code;
-        if (title != null) body['title'] = title;
-      } else if (idea != null && idea.isNotEmpty) {
-        body['idea'] = idea;
-      }
-
-      final resp = await _client.post(
-        Uri.parse(url),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode(body),
+    final query = idea ?? title ?? code ?? 'concept';
+    final matched = AnimationTemplates.match(query);
+    if (matched != null) {
+      return AnimationData(
+        id: matched['id']!,
+        name: matched['name']!,
+        url: matched['html']!,
       );
-
-      if (resp.statusCode == 200 || resp.statusCode == 201) {
-        final data = jsonDecode(resp.body) as Map<String, dynamic>;
-        return AnimationData.fromJson(data);
-      }
-    } catch (_) {}
-    return null;
+    }
+    return AnimationData(
+      id: 'how-loops-work',
+      name: 'Code Execution Visualizer',
+      url: AnimationTemplates.loopHtml,
+    );
   }
 
   Stream<void> streamChat({
@@ -81,10 +203,136 @@ class ApiService {
     required ChatMessage assistantPlaceholder,
     required String modelId,
   }) async* {
+    final isDirect = await StorageService.isDirectApiMode();
+    final nvidiaKey = await StorageService.getNvidiaApiKey();
+    final openrouterKey = await StorageService.getOpenRouterApiKey();
+
+    final lastUserMsg = conversationHistory.lastWhere(
+      (m) => m.isUser,
+      orElse: () => ChatMessage.user(''),
+    );
+
+    // Auto-detect animation intention in prompt
+    final animMatch = AnimationTemplates.match(lastUserMsg.content);
+    if (animMatch != null) {
+      assistantPlaceholder.toolName = 'create_animation';
+      assistantPlaceholder.animation = AnimationData(
+        id: animMatch['id']!,
+        name: animMatch['name']!,
+        url: animMatch['html']!,
+      );
+      yield null;
+    }
+
+    if (isDirect || nvidiaKey.isNotEmpty) {
+      // Direct Provider API Mode (runs anywhere without local host timeout)
+      final isOpenRouter = modelId.startsWith('openrouter/') ||
+          (openrouterKey.isNotEmpty && !modelId.startsWith('nvidia/'));
+
+      final endpoint = isOpenRouter
+          ? '${ApiConstants.openrouterBaseUrl}/chat/completions'
+          : '${ApiConstants.nvidiaBaseUrl}/chat/completions';
+
+      final apiKey = isOpenRouter ? openrouterKey : nvidiaKey;
+
+      if (apiKey.isEmpty) {
+        assistantPlaceholder.content =
+            'API Key missing. Please open Settings and enter your NVIDIA NIM or OpenRouter API key.';
+        assistantPlaceholder.isStreaming = false;
+        yield null;
+        return;
+      }
+
+      final messagesPayload = <Map<String, dynamic>>[
+        {
+          'role': 'system',
+          'content':
+              'You are Universal AI Assistant, an elite frontier AI tutor specializing in computer science, software architecture, programming, and algorithms. Explain concepts thoroughly with pedagogical depth, concrete analogies, step-by-step logic, and clean Markdown formatting. Think through the problem step-by-step.',
+        },
+        ...conversationHistory.map((m) => {
+              'role': m.role,
+              'content': m.content,
+            }),
+      ];
+
+      final cleanModel = modelId.startsWith('nim:')
+          ? modelId.substring(4)
+          : (modelId.startsWith('openrouter:') ? modelId.substring(11) : modelId);
+
+      final req = http.Request('POST', Uri.parse(endpoint));
+      req.headers['Authorization'] = 'Bearer $apiKey';
+      req.headers['Content-Type'] = 'application/json';
+      req.headers['Accept'] = 'text/event-stream';
+      req.body = jsonEncode({
+        'model': cleanModel,
+        'messages': messagesPayload,
+        'stream': true,
+        'max_tokens': 2048,
+        'temperature': 0.6,
+      });
+
+      http.StreamedResponse streamedResponse;
+      try {
+        streamedResponse = await _client.send(req);
+      } catch (e) {
+        assistantPlaceholder.content =
+            'Connection error: Unable to reach $endpoint ($e). Please verify your internet connection.';
+        assistantPlaceholder.isStreaming = false;
+        yield null;
+        return;
+      }
+
+      if (streamedResponse.statusCode != 200) {
+        final errBody = await streamedResponse.stream.bytesToString();
+        assistantPlaceholder.content =
+            'Error ${streamedResponse.statusCode} from ${isOpenRouter ? "OpenRouter" : "NVIDIA NIM"}: $errBody';
+        assistantPlaceholder.isStreaming = false;
+        yield null;
+        return;
+      }
+
+      final stream = streamedResponse.stream
+          .transform(utf8.decoder)
+          .transform(const LineSplitter());
+
+      await for (final line in stream) {
+        if (line.isEmpty) continue;
+        if (!line.startsWith('data:')) continue;
+        final dataStr = line.substring(5).trim();
+        if (dataStr == '[DONE]') break;
+
+        try {
+          final decoded = jsonDecode(dataStr) as Map<String, dynamic>;
+          final choices = decoded['choices'] as List<dynamic>?;
+          if (choices != null && choices.isNotEmpty) {
+            final delta = choices[0]['delta'] as Map<String, dynamic>?;
+            if (delta != null) {
+              final reasoning = delta['reasoning_content'] as String?;
+              if (reasoning != null && reasoning.isNotEmpty) {
+                assistantPlaceholder.reasoning =
+                    (assistantPlaceholder.reasoning ?? '') + reasoning;
+                yield null;
+              }
+
+              final content = delta['content'] as String?;
+              if (content != null && content.isNotEmpty) {
+                assistantPlaceholder.content += content;
+                yield null;
+              }
+            }
+          }
+        } catch (_) {}
+      }
+
+      assistantPlaceholder.isStreaming = false;
+      yield null;
+      return;
+    }
+
+    // Backend proxy mode (Next.js server)
     final url = await _url(ApiConstants.chatPath);
     final baseUrl = await StorageService.getBaseUrl();
 
-    // Transform messages to the Next.js / AI SDK UI messages format
     final messagesPayload = conversationHistory.map((m) {
       return {
         'id': m.id,
@@ -103,26 +351,32 @@ class ApiService {
       'model': modelId,
     });
 
-    final streamedResponse = await _client.send(req);
-
-    if (streamedResponse.statusCode != 200) {
+    http.StreamedResponse streamedResponse;
+    try {
+      streamedResponse = await _client.send(req);
+    } catch (e) {
       assistantPlaceholder.content =
-          'Error ${streamedResponse.statusCode}: Unable to connect to model.';
+          'Connection error to backend ($url): $e\n\nTip: You can switch to Direct Provider API mode in Settings to connect directly to NVIDIA NIM.';
       assistantPlaceholder.isStreaming = false;
       yield null;
       return;
     }
 
-    final stream = streamedResponse.stream.transform(utf8.decoder).transform(const LineSplitter());
+    if (streamedResponse.statusCode != 200) {
+      assistantPlaceholder.content =
+          'Error ${streamedResponse.statusCode}: Unable to connect to backend.';
+      assistantPlaceholder.isStreaming = false;
+      yield null;
+      return;
+    }
+
+    final stream = streamedResponse.stream
+        .transform(utf8.decoder)
+        .transform(const LineSplitter());
 
     await for (final line in stream) {
       if (line.isEmpty) continue;
 
-      // Protocol parser for AI SDK / UIMessageStream:
-      // 0:"text chunk"
-      // g:"reasoning chunk"
-      // 9:{"toolCallId":..., "toolName":..., "args":...}
-      // a:{"toolCallId":..., "result":{...}}
       if (line.startsWith('0:')) {
         try {
           final decoded = jsonDecode(line.substring(2));
@@ -135,12 +389,12 @@ class ApiService {
         try {
           final decoded = jsonDecode(line.substring(2));
           if (decoded is String) {
-            assistantPlaceholder.reasoning = (assistantPlaceholder.reasoning ?? '') + decoded;
+            assistantPlaceholder.reasoning =
+                (assistantPlaceholder.reasoning ?? '') + decoded;
             yield null;
           }
         } catch (_) {}
       } else if (line.startsWith('9:')) {
-        // Tool Call
         try {
           final decoded = jsonDecode(line.substring(2));
           if (decoded is Map && decoded['toolName'] is String) {
@@ -149,7 +403,6 @@ class ApiService {
           }
         } catch (_) {}
       } else if (line.startsWith('a:') || line.startsWith('8:')) {
-        // Tool Result
         try {
           final decoded = jsonDecode(line.substring(2));
           if (decoded is Map) {
@@ -171,7 +424,6 @@ class ApiService {
           }
         } catch (_) {}
       } else if (line.startsWith('d:')) {
-        // Stream completed
         break;
       }
     }
@@ -180,4 +432,3 @@ class ApiService {
     yield null;
   }
 }
-

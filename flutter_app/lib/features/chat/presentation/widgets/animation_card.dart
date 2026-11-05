@@ -22,7 +22,7 @@ class _AnimationCardState extends State<AnimationCard> {
     super.initState();
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setBackgroundColor(const Color(0xFF0B1020))
+      ..setBackgroundColor(AppTheme.background)
       ..setNavigationDelegate(
         NavigationDelegate(
           onPageFinished: (_) {
@@ -31,8 +31,15 @@ class _AnimationCardState extends State<AnimationCard> {
         ),
       );
 
-    if (widget.animation.url != null && widget.animation.url!.isNotEmpty) {
-      _controller.loadRequest(Uri.parse(widget.animation.url!));
+    _loadContent();
+  }
+
+  void _loadContent() {
+    final payload = widget.animation.url ?? '';
+    if (payload.startsWith('<!DOCTYPE') || payload.contains('<html')) {
+      _controller.loadHtmlString(payload);
+    } else if (payload.isNotEmpty) {
+      _controller.loadRequest(Uri.parse(payload));
     }
   }
 
@@ -51,29 +58,53 @@ class _AnimationCardState extends State<AnimationCard> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.only(top: 12),
+      margin: const EdgeInsets.only(top: 10, bottom: 6),
       decoration: BoxDecoration(
         color: AppTheme.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppTheme.border),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Header Bar
+          // Header Bar matching web UI
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            color: AppTheme.surfaceVariant.withOpacity(0.5),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            decoration: const BoxDecoration(
+              color: AppTheme.surfaceVariant,
+              border: Border(bottom: BorderSide(color: AppTheme.border, width: 0.5)),
+            ),
             child: Row(
               children: [
-                const Icon(Icons.motion_photos_on_rounded, size: 16, color: AppTheme.primary),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: AppTheme.accent.withOpacity(0.15),
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(color: AppTheme.accent.withOpacity(0.3)),
+                  ),
+                  child: const Row(
+                    children: [
+                      Icon(Icons.check_circle_rounded, size: 11, color: AppTheme.accent),
+                      SizedBox(width: 4),
+                      Text(
+                        'create_animation done',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.accent,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     widget.animation.name,
                     style: const TextStyle(
-                      fontSize: 13,
+                      fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: AppTheme.textPrimary,
                     ),
@@ -82,15 +113,18 @@ class _AnimationCardState extends State<AnimationCard> {
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.refresh_rounded, size: 16, color: AppTheme.textSecondary),
+                  icon: const Icon(Icons.refresh_rounded, size: 15, color: AppTheme.textSecondary),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
-                  onPressed: () => _controller.reload(),
+                  onPressed: () {
+                    setState(() => _isLoading = true);
+                    _loadContent();
+                  },
                   tooltip: 'Restart animation',
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 10),
                 IconButton(
-                  icon: const Icon(Icons.fullscreen_rounded, size: 18, color: AppTheme.primary),
+                  icon: const Icon(Icons.open_in_full_rounded, size: 15, color: AppTheme.primary),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
                   onPressed: _openFullscreen,
@@ -121,4 +155,3 @@ class _AnimationCardState extends State<AnimationCard> {
     );
   }
 }
-

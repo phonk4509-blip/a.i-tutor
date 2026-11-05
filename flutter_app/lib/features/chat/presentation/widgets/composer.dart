@@ -47,15 +47,15 @@ class _ComposerState extends State<Composer> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
+      padding: const EdgeInsets.fromLTRB(14, 6, 14, 14),
       decoration: const BoxDecoration(
         color: AppTheme.background,
-        border: Border(top: BorderSide(color: AppTheme.surfaceVariant, width: 1)),
+        border: Border(top: BorderSide(color: AppTheme.border, width: 0.5)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Quick action suggestion chips
+          // Quick suggestion chips matching web UI
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.only(bottom: 8),
@@ -63,74 +63,96 @@ class _ComposerState extends State<Composer> {
               children: ApiConstants.quickPromptSuggestions.map((prompt) {
                 return Padding(
                   padding: const EdgeInsets.only(right: 6),
-                  child: ActionChip(
-                    label: Text(
-                      prompt,
-                      style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary),
-                    ),
-                    backgroundColor: AppTheme.surface,
-                    side: const BorderSide(color: AppTheme.surfaceVariant),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0),
-                    onPressed: () {
+                  child: InkWell(
+                    onTap: () {
                       _controller.text = prompt;
                       _submit();
                     },
+                    borderRadius: BorderRadius.circular(20),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: AppTheme.surfaceVariant,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: AppTheme.border, width: 0.8),
+                      ),
+                      child: Text(
+                        prompt,
+                        style: const TextStyle(fontSize: 11.5, color: AppTheme.textSecondary),
+                      ),
+                    ),
                   ),
                 );
               }).toList(),
             ),
           ),
 
-          // Composer Input Bar
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              IconButton(
-                icon: const Icon(Icons.motion_photos_auto_rounded, color: AppTheme.primary),
-                tooltip: 'Animation Studio',
-                onPressed: widget.onOpenStudio,
-              ),
-              Expanded(
-                child: TextField(
-                  controller: _controller,
-                  minLines: 1,
-                  maxLines: 5,
-                  textInputAction: TextInputAction.send,
-                  onSubmitted: (_) => _submit(),
-                  style: const TextStyle(color: AppTheme.textPrimary, fontSize: 14),
-                  decoration: const InputDecoration(
-                    hintText: 'Message the assistant or ask for an animation...',
-                    contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          // Composer Input Capsule Bar
+          Container(
+            decoration: BoxDecoration(
+              color: AppTheme.surfaceVariant,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: AppTheme.border),
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.attach_file_rounded, size: 20, color: AppTheme.textMuted),
+                  tooltip: 'Animation Presets',
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                  onPressed: widget.onOpenStudio,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextField(
+                    controller: _controller,
+                    minLines: 1,
+                    maxLines: 4,
+                    textInputAction: TextInputAction.send,
+                    onSubmitted: (_) => _submit(),
+                    style: const TextStyle(color: AppTheme.textPrimary, fontSize: 14),
+                    decoration: const InputDecoration(
+                      hintText: 'Message the assistant...',
+                      hintStyle: TextStyle(color: AppTheme.textMuted, fontSize: 13.5),
+                      fillColor: Colors.transparent,
+                      filled: false,
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      contentPadding: EdgeInsets.symmetric(vertical: 8),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              IconButton.filled(
-                style: IconButton.styleFrom(
-                  backgroundColor: _hasText && !widget.isGenerating
-                      ? AppTheme.primary
-                      : AppTheme.surfaceVariant,
-                  foregroundColor: const Color(0xFF0B1020),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                const SizedBox(width: 8),
+                IconButton.filled(
+                  style: IconButton.styleFrom(
+                    backgroundColor: _hasText && !widget.isGenerating
+                        ? AppTheme.primary
+                        : AppTheme.border,
+                    foregroundColor: const Color(0xFF09090B),
+                    padding: const EdgeInsets.all(8),
+                    constraints: const BoxConstraints(),
+                  ),
+                  icon: widget.isGenerating
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: AppTheme.textSecondary,
+                          ),
+                        )
+                      : const Icon(Icons.arrow_upward_rounded, size: 18),
+                  onPressed: _hasText && !widget.isGenerating ? _submit : null,
                 ),
-                icon: widget.isGenerating
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: AppTheme.textSecondary,
-                        ),
-                      )
-                    : const Icon(Icons.arrow_upward_rounded, size: 20),
-                onPressed: _hasText && !widget.isGenerating ? _submit : null,
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),
     );
   }
 }
-

@@ -7,6 +7,40 @@ class StorageService {
   static const String _keyBaseUrl = 'app_base_url';
   static const String _keySelectedModel = 'app_selected_model';
   static const String _keyChatHistory = 'app_chat_history';
+  static const String _keyNvidiaApiKey = 'app_nvidia_api_key';
+  static const String _keyOpenRouterApiKey = 'app_openrouter_api_key';
+  static const String _keyDirectApiMode = 'app_direct_api_mode';
+
+  static Future<String> getNvidiaApiKey() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_keyNvidiaApiKey) ?? ApiConstants.defaultNvidiaApiKey;
+  }
+
+  static Future<void> setNvidiaApiKey(String key) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_keyNvidiaApiKey, key);
+  }
+
+  static Future<String> getOpenRouterApiKey() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_keyOpenRouterApiKey) ?? '';
+  }
+
+  static Future<void> setOpenRouterApiKey(String key) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_keyOpenRouterApiKey, key);
+  }
+
+  static Future<bool> isDirectApiMode() async {
+    final prefs = await SharedPreferences.getInstance();
+    // Direct mode is enabled by default so mobile users connect straight to provider APIs without network timeout
+    return prefs.getBool(_keyDirectApiMode) ?? true;
+  }
+
+  static Future<void> setDirectApiMode(bool enabled) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_keyDirectApiMode, enabled);
+  }
 
   static Future<String> getBaseUrl() async {
     final prefs = await SharedPreferences.getInstance();
@@ -53,4 +87,3 @@ class StorageService {
     await prefs.remove(_keyChatHistory);
   }
 }
-

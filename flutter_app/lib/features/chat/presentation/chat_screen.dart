@@ -43,9 +43,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
     ref.listen(chatProvider, (_, __) => _scrollToBottom());
 
+    // Clean model display name (e.g. "nemotron-3.5-super-vl-120b-a12b")
+    final displayName = selectedModel.contains('/')
+        ? selectedModel.split('/').last
+        : (selectedModel.contains(':') ? selectedModel.split(':').last : selectedModel);
+
     return Scaffold(
+      backgroundColor: AppTheme.background,
       drawer: const AppDrawer(),
       appBar: AppBar(
+        backgroundColor: AppTheme.surface,
+        elevation: 0,
         titleSpacing: 0,
         title: InkWell(
           onTap: () {
@@ -60,32 +68,37 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
-              color: AppTheme.surfaceVariant.withOpacity(0.6),
+              color: AppTheme.surfaceVariant,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: AppTheme.border.withOpacity(0.5)),
+              border: Border.all(color: AppTheme.border, width: 0.8),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.hub_rounded, size: 14, color: AppTheme.primary),
+                const Icon(Icons.hub_outlined, size: 14, color: AppTheme.primary),
                 const SizedBox(width: 6),
-                Flexible(
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 180),
                   child: Text(
-                    selectedModel.split('/').last,
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                    displayName,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppTheme.textPrimary,
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
                 const SizedBox(width: 4),
-                const Icon(Icons.arrow_drop_down_rounded, size: 16, color: AppTheme.textSecondary),
+                const Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: AppTheme.textSecondary),
               ],
             ),
           ),
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.motion_photos_auto_rounded, color: AppTheme.secondary),
+            icon: const Icon(Icons.motion_photos_auto_rounded, size: 20, color: AppTheme.secondary),
             tooltip: 'Animation Studio',
             onPressed: () {
               Navigator.push(
@@ -95,124 +108,123 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             },
           ),
           IconButton(
-            icon: const Icon(Icons.edit_note_rounded),
+            icon: const Icon(Icons.edit_note_rounded, size: 22, color: AppTheme.textSecondary),
             tooltip: 'New Chat',
             onPressed: () => ref.read(chatProvider.notifier).clearChat(),
           ),
-          const SizedBox(width: 4),
-        ],
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Messages list or Empty Welcome Screen
-            Expanded(
-              child: chatState.messages.isEmpty
-                  ? _buildEmptyState()
-                  : ListView.builder(
-                      controller: _scrollController,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      itemCount: chatState.messages.length,
-                      itemBuilder: (context, index) {
-                        return MessageBubble(message: chatState.messages[index]);
-                      },
-                    ),
+          const SizedBox(width: 8),
+          // "A" Avatar circle matching web top-right profile
+          Container(
+            width: 28,
+            height: 28,
+            margin: const EdgeInsets.only(right: 14),
+            decoration: BoxDecoration(
+              color: AppTheme.surfaceVariant,
+              shape: BoxShape.circle,
+              border: Border.all(color: AppTheme.border),
             ),
-
-            // Composer with quick chips & send button
-            Composer(
-              isGenerating: chatState.isGenerating,
-              onSend: (text) => ref.read(chatProvider.notifier).sendMessage(text),
-              onOpenStudio: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const AnimationsScreen()),
-                );
-              },
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildEmptyState() {
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: 52,
-              height: 52,
-              decoration: BoxDecoration(
-                color: AppTheme.textPrimary,
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppTheme.primary.withOpacity(0.2),
-                    blurRadius: 20,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              alignment: Alignment.center,
-              child: const Text(
-                'A',
-                style: TextStyle(
-                  color: AppTheme.background,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 28,
-                ),
-              ),
-            ),
-            const SizedBox(height: 18),
-            const Text(
-              'How can I help you learn today?',
+            alignment: Alignment.center,
+            child: const Text(
+              'A',
               style: TextStyle(
-                fontSize: 18,
+                fontSize: 12,
                 fontWeight: FontWeight.bold,
                 color: AppTheme.textPrimary,
               ),
-              textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 6),
-            const Text(
-              'Ask any programming concept, algorithm, or technical question to generate visual 60fps animations.',
-              style: TextStyle(fontSize: 13, color: AppTheme.textSecondary),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 24),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              alignment: WrapAlignment.center,
-              children: [
-                _emptyChip('🌐 How the internet works'),
-                _emptyChip('🔁 How loop works in code'),
-                _emptyChip('🗄️ How database queries work'),
-                _emptyChip('🚂 Train moving along tracks'),
-                _emptyChip('🔍 Explain binary search'),
-              ],
-            ),
-          ],
-        ),
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: chatState.messages.isEmpty
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(28),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Container(
+                            width: 54,
+                            height: 54,
+                            decoration: BoxDecoration(
+                              color: AppTheme.surfaceVariant,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: AppTheme.border),
+                            ),
+                            child: const Icon(
+                              Icons.auto_awesome_rounded,
+                              size: 26,
+                              color: AppTheme.primary,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          const Text(
+                            'Universal Assistant',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: AppTheme.textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          const Text(
+                            'AI & Animation Studio · 60fps Visualizer',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: AppTheme.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: 18),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                            decoration: BoxDecoration(
+                              color: AppTheme.surfaceVariant.withOpacity(0.5),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(color: AppTheme.border),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.check_circle_rounded, size: 13, color: AppTheme.accent),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'NVIDIA NIM Connected: $displayName',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: AppTheme.textSecondary,
+                                    fontFamily: 'monospace',
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                : ListView.builder(
+                    controller: _scrollController,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    itemCount: chatState.messages.length,
+                    itemBuilder: (context, i) {
+                      return MessageBubble(message: chatState.messages[i]);
+                    },
+                  ),
+          ),
+          Composer(
+            onSend: (text) => ref.read(chatProvider.notifier).sendMessage(text),
+            onOpenStudio: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const AnimationsScreen()),
+              );
+            },
+            isGenerating: chatState.isGenerating,
+          ),
+        ],
       ),
     );
   }
-
-  Widget _emptyChip(String label) {
-    return ActionChip(
-      label: Text(label, style: const TextStyle(fontSize: 12, color: AppTheme.textPrimary)),
-      backgroundColor: AppTheme.surface,
-      side: const BorderSide(color: AppTheme.border),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      onPressed: () {
-        ref.read(chatProvider.notifier).sendMessage(label.substring(label.indexOf(' ') + 1));
-      },
-    );
-  }
 }
-
