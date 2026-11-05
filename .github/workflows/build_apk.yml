@@ -62,10 +62,11 @@ jobs:
         uses: softprops/action-gh-release@v2
         if: github.ref == 'refs/heads/main'
         with:
-          tag_name: v1.0.0
-          name: AI Tutor Android Release v1.0.0
+          tag_name: v1.0.${{ github.run_number }}
+          name: AI Tutor Android Release v1.0.${{ github.run_number }}
+          generate_release_notes: true
           body: |
-            ### 📱 AI Tutor Android APK (Release v1.0.0)
+            ### 📱 AI Tutor Android APK
             Direct downloadable APK built from commit ${{ github.sha }}.
             
             - Built with Flutter 3 & Riverpod
