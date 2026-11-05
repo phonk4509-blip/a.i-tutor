@@ -207,21 +207,26 @@ class ApiService {
     final nvidiaKey = await StorageService.getNvidiaApiKey();
     final openrouterKey = await StorageService.getOpenRouterApiKey();
 
-    final lastUserMsg = conversationHistory.lastWhere(
-      (m) => m.isUser,
-      orElse: () => ChatMessage.user(''),
-    );
+    ChatMessage? lastUserMsg;
+    for (final m in conversationHistory.reversed) {
+      if (m.isUser) {
+        lastUserMsg = m;
+        break;
+      }
+    }
 
     // Auto-detect animation intention in prompt
-    final animMatch = AnimationTemplates.match(lastUserMsg.content);
-    if (animMatch != null) {
-      assistantPlaceholder.toolName = 'create_animation';
-      assistantPlaceholder.animation = AnimationData(
-        id: animMatch['id']!,
-        name: animMatch['name']!,
-        url: animMatch['html']!,
-      );
-      yield null;
+    if (lastUserMsg != null) {
+      final animMatch = AnimationTemplates.match(lastUserMsg.content);
+      if (animMatch != null) {
+        assistantPlaceholder.toolName = 'create_animation';
+        assistantPlaceholder.animation = AnimationData(
+          id: animMatch['id']!,
+          name: animMatch['name']!,
+          url: animMatch['html']!,
+        );
+        yield null;
+      }
     }
 
     if (isDirect || nvidiaKey.isNotEmpty) {

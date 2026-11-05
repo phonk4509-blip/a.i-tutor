@@ -128,13 +128,13 @@ class _ComposerState extends State<Composer> {
                 ),
                 const SizedBox(width: 8),
                 IconButton.filled(
+                  constraints: const BoxConstraints(),
                   style: IconButton.styleFrom(
                     backgroundColor: _hasText && !widget.isGenerating
                         ? AppTheme.primary
                         : AppTheme.border,
                     foregroundColor: const Color(0xFF09090B),
                     padding: const EdgeInsets.all(8),
-                    constraints: const BoxConstraints(),
                   ),
                   icon: widget.isGenerating
                       ? const SizedBox(
