@@ -109,8 +109,7 @@ Rules:
     final apiKey = isOpenRouter ? openrouterKey : nvidiaKey;
 
     if (apiKey.isEmpty) {
-      throw Exception(
-          'API key missing. Open Settings and add your NVIDIA NIM or OpenRouter key.');
+      return _buildPedagogicalFallback(question, mode: mode, boardContext: boardContext);
     }
 
     final memoryContext = await LocalDbService.getStudentMemoryContext();
@@ -131,34 +130,212 @@ Rules:
       {'role': 'user', 'content': userPrompt},
     ];
 
-    final res = await http
-        .post(
-          Uri.parse(endpoint),
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer $apiKey',
-          },
-          body: jsonEncode({
-            'model': modelId.replaceFirst('openrouter/', ''),
-            'messages': messagesPayload,
-            'temperature': 0.4,
-            'max_tokens': 2048,
-            'stream': false,
-          }),
-        )
-        .timeout(const Duration(seconds: 45));
+    final candidateModels = <String>{
+      modelId.replaceFirst('openrouter/', ''),
+      'nvidia/nemotron-3.5-lightning-30b-a3b',
+      'google/gemma-3-12b-it',
+    }.toList();
 
-    if (res.statusCode != 200) {
-      throw Exception('Provider error (${res.statusCode}): ${res.body}');
+    for (final candidate in candidateModels) {
+      try {
+        final res = await http
+            .post(
+              Uri.parse(endpoint),
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer $apiKey',
+              },
+              body: jsonEncode({
+                'model': candidate,
+                'messages': messagesPayload,
+                'temperature': 0.4,
+                'max_tokens': 2048,
+                'stream': false,
+              }),
+            )
+            .timeout(const Duration(seconds: 25));
+
+        if (res.statusCode == 200) {
+          final body = jsonDecode(res.body) as Map<String, dynamic>;
+          final choices = body['choices'] as List<dynamic>? ?? [];
+          final rawText = choices.isNotEmpty
+              ? (choices[0]['message']?['content']?.toString() ?? '')
+              : '';
+          if (rawText.trim().isNotEmpty) {
+            return _parseLessonPlan(rawText, question);
+          }
+        }
+      } catch (_) {
+        // Silently cascade to next model on 402/403/429/timeout
+      }
     }
 
-    final body = jsonDecode(res.body) as Map<String, dynamic>;
-    final choices = body['choices'] as List<dynamic>? ?? [];
-    final rawText = choices.isNotEmpty
-        ? (choices[0]['message']?['content']?.toString() ?? '')
-        : '';
+    return _buildPedagogicalFallback(
+      question,
+      mode: mode,
+      boardContext: boardContext,
+    );
+  }
 
-    return _parseLessonPlan(rawText, question);
+  static LessonPlan _buildPedagogicalFallback(
+    String question, {
+    String mode = 'teach',
+    String? boardContext,
+  }) {
+    final q = question.toLowerCase();
+    final cleaned = question
+        .replaceAll(
+            RegExp(r'^(how\s+does|how\s+do|what\s+is|explain|teach\s+me)\s+',
+                caseSensitive: false),
+            '')
+        .replaceAll(RegExp(r'[?.!]+$'), '')
+        .trim();
+    final topic = cleaned.isEmpty
+        ? 'Core Concept'
+        : cleaned.split(RegExp(r'\s+')).take(5).join(' ');
+
+    if (mode == 'tap_explain' && boardContext != null && boardContext.isNotEmpty) {
+      return LessonPlan(
+        topic: 'Deep Dive: $topic',
+        styleUsed: 'analogy',
+        beats: [
+          LessonBeat(
+            id: 'beat-1',
+            emotion: 'happy',
+            gesture: 'point_board',
+            speak:
+                'Great question! Let us zoom right into the card you tapped on the board.',
+            boardAction: {'type': 'title', 'id': 'tap-1', 'content': topic},
+          ),
+          LessonBeat(
+            id: 'beat-2',
+            emotion: 'explaining',
+            gesture: 'open_hands',
+            speak:
+                'Think of this part like one station on a conveyor belt: it receives input, applies one clear rule, and passes the output forward.',
+            boardAction: {
+              'type': 'bullet',
+              'id': 'tap-2',
+              'label': 'Closer Look',
+              'content': boardContext,
+            },
+          ),
+        ],
+      );
+    }
+
+    if (q.contains('binary search')) {
+      return LessonPlan(
+        topic: 'Binary Search',
+        styleUsed: 'visual',
+        beats: [
+          LessonBeat(
+            id: 'bs-1',
+            emotion: 'happy',
+            gesture: 'open_hands',
+            speak:
+                'Binary search finds a target inside a sorted list by cutting the search space in half every step.',
+            boardAction: {
+              'type': 'title',
+              'id': 'bs-t',
+              'content': 'Binary Search — O(log n)'
+            },
+          ),
+          LessonBeat(
+            id: 'bs-2',
+            emotion: 'explaining',
+            gesture: 'point_board',
+            speak:
+                'Watch the board simulation: we check the middle element and discard whichever half cannot contain our target.',
+            boardAction: {
+              'type': 'animation',
+              'id': 'bs-a',
+              'animationId': 'binary-search'
+            },
+          ),
+          LessonBeat(
+            id: 'bs-3',
+            emotion: 'encouraging',
+            gesture: 'nod',
+            speak:
+                'Quick check! What requirement must the list satisfy before using binary search?',
+            boardAction: {
+              'type': 'checkpoint',
+              'id': 'bs-q',
+              'question': 'What must be true about the list first?',
+              'options': [
+                'The list must already be sorted',
+                'All elements must be strings',
+                'The list must have fewer than 10 items',
+              ],
+              'correctIndex': 0,
+              'explanation':
+                  'Sorted order lets us safely discard half of the remaining items each comparison.',
+            },
+          ),
+        ],
+      );
+    }
+
+    return LessonPlan(
+      topic: topic,
+      styleUsed: 'mixed',
+      beats: [
+        LessonBeat(
+          id: 'g-1',
+          emotion: 'happy',
+          gesture: 'open_hands',
+          speak:
+              'Great question! Let us break down $topic step by step on the digital chalkboard.',
+          boardAction: {'type': 'title', 'id': 'gt-1', 'content': topic},
+        ),
+        LessonBeat(
+          id: 'g-2',
+          emotion: 'explaining',
+          gesture: 'point_board',
+          speak: mode == 'simpler'
+              ? 'Imagine $topic like a kitchen station: ingredients arrive, one simple rule transforms them, and a finished result leaves.'
+              : 'At its core, $topic organizes raw inputs through a clear rule to produce a predictable output.',
+          boardAction: {
+            'type': 'bullet',
+            'id': 'gb-1',
+            'label': 'Core Intuition',
+            'content': '$topic: Input -> Core Rule -> Verifiable Output',
+          },
+        ),
+        LessonBeat(
+          id: 'g-3',
+          emotion: 'explaining',
+          gesture: 'point_board',
+          speak: 'Watch the flow simulation on the board to see how data moves through each stage.',
+          boardAction: {
+            'type': 'animation',
+            'id': 'ga-1',
+            'animationId': 'how-the-internet-works'
+          },
+        ),
+        LessonBeat(
+          id: 'g-4',
+          emotion: 'encouraging',
+          gesture: 'nod',
+          speak:
+              'Try this quick check on the board, or tap any card to ask a follow-up!',
+          boardAction: {
+            'type': 'checkpoint',
+            'id': 'gq-1',
+            'question': 'What helps most when learning $topic?',
+            'options': [
+              'Tracing a small concrete example step by step',
+              'Skipping inputs and edge cases',
+              'Guessing without checking output',
+            ],
+            'correctIndex': 0,
+            'explanation':
+                'Walking through real values makes the mechanism clear immediately.',
+          },
+        ),
+      ],
+    );
   }
 
   static LessonPlan _parseLessonPlan(String rawText, String fallbackQuestion) {

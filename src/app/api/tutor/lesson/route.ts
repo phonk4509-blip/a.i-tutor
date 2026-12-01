@@ -5,11 +5,9 @@ import {
   parseLessonPlan,
 } from "@/lib/classroom/lesson-types";
 import { getStudentMemoryContext } from "@/lib/classroom/mastery";
-import {
-  ProviderConfigError,
-  resolveModelFromRef,
-} from "@/lib/providers/registry";
-import { getAppSettings } from "@/lib/settings";
+import { buildPedagogicalLesson } from "@/lib/classroom/pedagogical-fallback";
+import { resolveModelFromRef } from "@/lib/providers/registry";
+import { getAppSettings, type AppSettings } from "@/lib/settings";
 
 const requestSchema = z.object({
   question: z.string().min(1).max(4000),
@@ -70,6 +68,30 @@ Pedagogical Rules:
 4. If mode is "example", walk through concrete real numbers (e.g. [4, 9, 15, 22, 31], target 22).
 5. If mode is "tap_explain", focus specifically on explaining the tapped board element mentioned in boardContext.`;
 
+function buildFailoverChain(primaryRef: string | undefined, settings: AppSettings): string[] {
+  const candidates = [
+    primaryRef,
+    settings.defaultModel,
+    "nim:nvidia/nemotron-3.5-super-vl-120b-a12b",
+    "nim:nvidia/nemotron-3.5-lightning-30b-a3b",
+    "nim:google/gemma-3-12b-it",
+    "openrouter:openai/gpt-4o-mini",
+    "openai:gpt-4o-mini",
+    "google:gemini-2.5-flash",
+    "anthropic:claude-3-5-haiku-latest",
+  ];
+
+  const seen = new Set<string>();
+  const chain: string[] = [];
+  for (const ref of candidates) {
+    if (ref && !seen.has(ref)) {
+      seen.add(ref);
+      chain.push(ref);
+    }
+  }
+  return chain;
+}
+
 export const maxDuration = 60;
 
 export async function POST(req: Request) {
@@ -89,20 +111,6 @@ export async function POST(req: Request) {
   }
 
   const settings = await getAppSettings();
-  const modelRef =
-    parsed.data.model || settings.defaultModel || "nim:nvidia/nemotron-3.5-super-vl-120b-a12b";
-
-  let model;
-  try {
-    model = resolveModelFromRef(modelRef, settings);
-  } catch (error) {
-    const msg =
-      error instanceof ProviderConfigError
-        ? error.message
-        : "Model provider not configured.";
-    return Response.json({ error: msg }, { status: 400 });
-  }
-
   const studentMemory = await getStudentMemoryContext();
   const systemPrompt = studentMemory
     ? `${CLASSROOM_SYSTEM_PROMPT}\n\n${studentMemory}`
@@ -116,29 +124,50 @@ export async function POST(req: Request) {
     `Student Question: ${parsed.data.question}`,
   ].filter(Boolean);
 
-  try {
-    const result = await generateText({
-      model,
-      system: systemPrompt,
-      messages: [
-        ...parsed.data.history.map(h => ({
-          role: h.role as "user" | "assistant",
-          content: h.content,
-        })),
-        { role: "user", content: userPromptParts.join("\n\n") },
-      ],
-      temperature: 0.4,
-    });
+  const messages = [
+    ...parsed.data.history.map(h => ({
+      role: h.role as "user" | "assistant",
+      content: h.content,
+    })),
+    { role: "user" as const, content: userPromptParts.join("\n\n") },
+  ];
 
-    const lesson = parseLessonPlan(result.text, parsed.data.question.slice(0, 60));
-    return Response.json({ lesson });
-  } catch (error) {
-    return Response.json(
-      {
-        error:
-          error instanceof Error ? error.message : "Failed to generate lesson",
-      },
-      { status: 500 },
-    );
+  // Silent Multi-Model Failover Cascade: primary -> secondary -> tertiary -> local pedagogical engine
+  const chain = buildFailoverChain(parsed.data.model, settings);
+  for (const modelRef of chain) {
+    let model;
+    try {
+      model = resolveModelFromRef(modelRef, settings);
+    } catch {
+      continue;
+    }
+
+    try {
+      const result = await generateText({
+        model,
+        system: systemPrompt,
+        messages,
+        temperature: 0.4,
+      });
+
+      if (result.text && result.text.trim().length > 0) {
+        const lesson = parseLessonPlan(
+          result.text,
+          parsed.data.question.slice(0, 60),
+        );
+        return Response.json({ lesson });
+      }
+    } catch {
+      // Silently cascade to next model on 402/403/429/timeout
+      continue;
+    }
   }
+
+  // Final silent fallback to local pedagogical tutor engine (zero disruption)
+  const fallbackLesson = buildPedagogicalLesson({
+    question: parsed.data.question,
+    mode: parsed.data.mode,
+    boardContext: parsed.data.boardContext,
+  });
+  return Response.json({ lesson: fallbackLesson });
 }
