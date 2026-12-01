@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../animations/presentation/animations_screen.dart';
+import '../../classroom/presentation/classroom_screen.dart';
 import '../../sidebar/presentation/app_drawer.dart';
 import '../providers/chat_provider.dart';
 import 'widgets/composer.dart';
@@ -97,6 +98,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           ),
         ),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.school_rounded, size: 21, color: AppTheme.primary),
+            tooltip: 'Live 3D Classroom',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const ClassroomScreen()),
+              );
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.motion_photos_auto_rounded, size: 20, color: AppTheme.secondary),
             tooltip: 'Animation Studio',

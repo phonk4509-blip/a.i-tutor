@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
-import { Menu, Settings, SquarePen } from "lucide-react";
+import { GraduationCap, Menu, MessageSquare, Settings, SquarePen } from "lucide-react";
 import { toast } from "sonner";
+import { ClassroomView } from "@/components/classroom/classroom-view";
 import { Composer, type Attachment } from "@/components/chat/composer";
 import { AnimationsDialog } from "@/components/chat/animations-dialog";
 import { KnowledgeDialog } from "@/components/chat/knowledge-dialog";
@@ -37,6 +38,7 @@ export function ChatApp() {
   const [animationsOpen, setAnimationsOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [loadingConversation, setLoadingConversation] = useState(false);
+  const [classroomMode, setClassroomMode] = useState(false);
 
   const transport = useMemo(
     () => new DefaultChatTransport({ api: "/api/chat" }),
@@ -302,6 +304,33 @@ export function ChatApp() {
             onOpenSettings={() => setSettingsOpen(true)}
           />
 
+          <div className="ml-2 inline-flex items-center rounded-lg border border-border bg-muted/40 p-0.5">
+            <button
+              type="button"
+              onClick={() => setClassroomMode(false)}
+              className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                !classroomMode
+                  ? "bg-background text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <MessageSquare className="size-3.5" />
+              <span className="hidden sm:inline">Chat</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setClassroomMode(true)}
+              className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                classroomMode
+                  ? "bg-sky-500/20 text-sky-400 shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <GraduationCap className="size-3.5" />
+              <span className="hidden sm:inline">Live Classroom</span>
+            </button>
+          </div>
+
           <div className="flex-1" />
 
           {loadingConversation && (
@@ -331,18 +360,24 @@ export function ChatApp() {
           </div>
         )}
 
-        <MessageList
-          messages={messages}
-          status={status}
-          onSuggestion={s => handleSend(s, [])}
-        />
+        {classroomMode ? (
+          <ClassroomView model={model} />
+        ) : (
+          <>
+            <MessageList
+              messages={messages}
+              status={status}
+              onSuggestion={s => handleSend(s, [])}
+            />
 
-        <Composer
-          status={status}
-          onSend={handleSend}
-          onStop={() => void stop()}
-          onOpenAnimations={() => setAnimationsOpen(true)}
-        />
+            <Composer
+              status={status}
+              onSend={handleSend}
+              onStop={() => void stop()}
+              onOpenAnimations={() => setAnimationsOpen(true)}
+            />
+          </>
+        )}
       </main>
 
       <SettingsSheet

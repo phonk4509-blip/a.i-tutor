@@ -7,17 +7,21 @@ import {
 import { saveAnimation } from "@/lib/animations";
 
 const bodySchema = z.union([
-  z.object({
-    idea: z.string().min(1).max(2000),
-  }),
-  z.object({
-    code: z.string().min(1).max(10000),
-    title: z.string().optional(),
-    language: z.string().optional(),
-    style: z
-      .enum(["stepper", "sorting", "binary-search", "pipeline", "tree", "callstack"])
-      .optional(),
-  }),
+  z
+    .object({
+      idea: z.string().min(1).max(2000),
+    })
+    .strict(),
+  z
+    .object({
+      code: z.string().min(1).max(10000),
+      title: z.string().max(120).optional(),
+      language: z.string().max(40).optional(),
+      style: z
+        .enum(["stepper", "sorting", "binary-search", "pipeline", "tree", "callstack"])
+        .optional(),
+    })
+    .strict(),
 ]);
 
 export async function POST(req: Request) {

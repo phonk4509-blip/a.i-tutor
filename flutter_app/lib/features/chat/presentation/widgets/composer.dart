@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/constants/api_constants.dart';
+import '../../../../core/services/voice_service.dart';
 import '../../../../core/theme/app_theme.dart';
 
 class Composer extends StatefulWidget {
@@ -20,7 +21,9 @@ class Composer extends StatefulWidget {
 
 class _ComposerState extends State<Composer> {
   final _controller = TextEditingController();
+  final _voice = VoiceService();
   bool _hasText = false;
+  bool _isListening = false;
 
   @override
   void initState() {
@@ -33,8 +36,33 @@ class _ComposerState extends State<Composer> {
 
   @override
   void dispose() {
+    _voice.stopListening();
     _controller.dispose();
     super.dispose();
+  }
+
+  Future<void> _toggleMic() async {
+    if (_isListening) {
+      await _voice.stopListening();
+      if (mounted) setState(() => _isListening = false);
+      return;
+    }
+    final started = await _voice.startListening(
+      onResult: (words, isFinal) {
+        if (!mounted) return;
+        _controller.text = words;
+        _controller.selection = TextSelection.collapsed(offset: words.length);
+        if (isFinal) {
+          setState(() => _isListening = false);
+        }
+      },
+      onError: (_) {
+        if (mounted) setState(() => _isListening = false);
+      },
+    );
+    if (started && mounted) {
+      setState(() => _isListening = true);
+    }
   }
 
   void _submit() {
@@ -126,7 +154,19 @@ class _ComposerState extends State<Composer> {
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 6),
+                IconButton(
+                  icon: Icon(
+                    _isListening ? Icons.mic_off_rounded : Icons.mic_rounded,
+                    size: 20,
+                    color: _isListening ? Colors.redAccent : AppTheme.primary,
+                  ),
+                  tooltip: _isListening ? 'Stop Mic' : 'Ask by Voice',
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                  onPressed: _toggleMic,
+                ),
+                const SizedBox(width: 6),
                 IconButton.filled(
                   constraints: const BoxConstraints(),
                   style: IconButton.styleFrom(

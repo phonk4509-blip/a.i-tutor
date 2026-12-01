@@ -53,3 +53,14 @@ export const chunks = sqliteTable("chunks", {
   text: text("text").notNull(),
   embedding: blob("embedding", { mode: "buffer" }).$type<Buffer>().notNull(),
 });
+
+export const studentMastery = sqliteTable("student_mastery", {
+  topic: text("topic").primaryKey(),
+  status: text("status").notNull().default("practicing"), // 'mastered' | 'practicing' | 'needs_review'
+  struggleCount: integer("struggle_count").notNull().default(0),
+  quizCorrect: integer("quiz_correct").notNull().default(0),
+  quizAttempts: integer("quiz_attempts").notNull().default(0),
+  preferredStyle: text("preferred_style").notNull().default("mixed"), // 'analogy' | 'code' | 'visual' | 'mixed'
+  lastNotes: text("last_notes"),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+});

@@ -36,8 +36,8 @@ jobs:
         run: |
           rm -rf android
           flutter create . --org com.example --project-name ai_tutor_flutter --platforms=android
-          # Grant internet permission and allow cleartext HTTP traffic
-          sed -i 's/<application/<uses-permission android:name="android.permission.INTERNET"\/>\n    <application android:usesCleartextTraffic="true"/' android/app/src/main/AndroidManifest.xml
+          # Grant internet, microphone permissions, TTS service query, and allow cleartext HTTP traffic
+          sed -i 's/<application/<uses-permission android:name="android.permission.INTERNET"\/>\n    <uses-permission android:name="android.permission.RECORD_AUDIO"\/>\n    <queries>\n        <intent>\n            <action android:name="android.intent.action.TTS_SERVICE" \/>\n        <\/intent>\n    <\/queries>\n    <application android:usesCleartextTraffic="true"/' android/app/src/main/AndroidManifest.xml
 
       - name: Verify Flutter & Android Setup
         working-directory: ./flutter_app

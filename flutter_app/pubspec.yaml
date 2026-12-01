@@ -15,6 +15,11 @@ dependencies:
   webview_flutter: ^4.7.0
   google_fonts: ^6.2.1
   shared_preferences: ^2.2.3
+  sqflite: ^2.3.3+1
+  path: ^1.9.0
+  speech_to_text: ^7.0.0
+  flutter_tts: ^4.2.0
+  permission_handler: ^11.3.1
   uuid: ^4.4.0
 
 dev_dependencies:
